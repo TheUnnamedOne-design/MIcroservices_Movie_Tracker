@@ -1,9 +1,9 @@
 package com.example.Users.entities;
 
-
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -14,31 +14,46 @@ public class UserCredential {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name="auth_user_id",unique = true, nullable = false, updatable = false)
-    private Long AuthUserId;
+    @Column(name = "auth_user_id", unique = true, nullable = false, updatable = false)
+    private Long authUserId;
 
     @Column(unique = true)
     private String username;
 
-    @Column(name="display_name",nullable = false)
-    private String DisplayName;
+    @Column(name = "display_name", nullable = false)
+    private String displayName;
 
     @Column
     private String bio;
 
     @ElementCollection
-    @Column(name="favourite_genre")
-    private List<String> FavouriteGenre;
+    @CollectionTable(name = "user_favourite_genres", joinColumns = @JoinColumn(name = "user_credential_id"))
+    @Column(name = "genre")
+    private List<String> favouriteGenres = new ArrayList<>();
 
-    @Column(name="is_profile_public",nullable = true)
-    private Boolean IsProfilePublic;
+    @Column(name = "is_profile_public")
+    private Boolean isProfilePublic = true;
 
-    @Column(name="created_at",nullable = false, updatable = false)
-    private Instant CreatedAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
 
-    @Column(name="updated_at",nullable = false)
-    private Instant UpdatedAt;
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
 
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
+        if (updatedAt == null) {
+            updatedAt = Instant.now();
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
 
     public Long getId() {
         return id;
@@ -49,11 +64,11 @@ public class UserCredential {
     }
 
     public Long getAuthUserId() {
-        return AuthUserId;
+        return authUserId;
     }
 
     public void setAuthUserId(Long authUserId) {
-        AuthUserId = authUserId;
+        this.authUserId = authUserId;
     }
 
     public String getUsername() {
@@ -65,11 +80,11 @@ public class UserCredential {
     }
 
     public String getDisplayName() {
-        return DisplayName;
+        return displayName;
     }
 
     public void setDisplayName(String displayName) {
-        DisplayName = displayName;
+        this.displayName = displayName;
     }
 
     public String getBio() {
@@ -80,35 +95,35 @@ public class UserCredential {
         this.bio = bio;
     }
 
-    public List<String> getFavouriteGenre() {
-        return FavouriteGenre;
+    public List<String> getFavouriteGenres() {
+        return favouriteGenres;
     }
 
-    public void setFavouriteGenre(List<String> favouriteGenre) {
-        FavouriteGenre = favouriteGenre;
+    public void setFavouriteGenres(List<String> favouriteGenres) {
+        this.favouriteGenres = favouriteGenres;
     }
 
-    public Boolean getProfilePublic() {
-        return IsProfilePublic;
+    public Boolean getIsProfilePublic() {
+        return isProfilePublic;
     }
 
-    public void setProfilePublic(Boolean profilePublic) {
-        IsProfilePublic = profilePublic;
+    public void setIsProfilePublic(Boolean isProfilePublic) {
+        this.isProfilePublic = isProfilePublic;
     }
 
     public Instant getCreatedAt() {
-        return CreatedAt;
+        return createdAt;
     }
 
     public void setCreatedAt(Instant createdAt) {
-        CreatedAt = createdAt;
+        this.createdAt = createdAt;
     }
 
     public Instant getUpdatedAt() {
-        return UpdatedAt;
+        return updatedAt;
     }
 
     public void setUpdatedAt(Instant updatedAt) {
-        UpdatedAt = updatedAt;
+        this.updatedAt = updatedAt;
     }
 }
