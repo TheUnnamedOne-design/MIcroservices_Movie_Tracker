@@ -5,6 +5,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -16,6 +17,9 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+
+    @Value("${gateway.shared-secret}")
+    private String gatewaySecret;
 
     public JwtAuthenticationFilter(JwtService jwtService) {
         this.jwtService = jwtService;
@@ -39,21 +43,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 2. Allow public endpoints to pass through without mandatory token
         if (isPublicEndpoint(method, path)) {
+            HeaderMapRequestWrapper requestWrapper = new HeaderMapRequestWrapper(request);
+            requestWrapper.addHeader("X-Gateway-Token", gatewaySecret);
+
             String authHeader = request.getHeader("Authorization");
             if (authHeader != null && authHeader.startsWith("Bearer ")) {
                 String token = authHeader.substring(7);
                 if (jwtService.isTokenValid(token)) {
-                    HeaderMapRequestWrapper requestWrapper = new HeaderMapRequestWrapper(request);
                     requestWrapper.addHeader("X-User-Email", jwtService.extractUsername(token));
                     Object userId = jwtService.extractClaim(token, claims -> claims.get("userId"));
                     if (userId != null) {
                         requestWrapper.addHeader("X-User-Id", String.valueOf(userId));
                     }
-                    filterChain.doFilter(requestWrapper, response);
-                    return;
                 }
             }
-            filterChain.doFilter(request, response);
+            filterChain.doFilter(requestWrapper, response);
             return;
         }
 
@@ -80,6 +84,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String username = jwtService.extractUsername(token);
 
         HeaderMapRequestWrapper requestWrapper = new HeaderMapRequestWrapper(request);
+        requestWrapper.addHeader("X-Gateway-Token", gatewaySecret);
         requestWrapper.addHeader("X-User-Email", username);
 
         Object userId = jwtService.extractClaim(token, claims -> claims.get("userId"));
