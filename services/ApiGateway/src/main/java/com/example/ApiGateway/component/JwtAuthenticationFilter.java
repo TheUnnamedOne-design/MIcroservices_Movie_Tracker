@@ -10,20 +10,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.List;
 
 @Component
 @Order(2)
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-
-    // Public endpoints that bypass JWT verification
-    private static final List<String> PUBLIC_ENDPOINTS = List.of(
-            "/auth/",
-            "/health",
-            "/user/health"
-    );
 
     public JwtAuthenticationFilter(JwtService jwtService) {
         this.jwtService = jwtService;
@@ -43,16 +35,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String path = request.getRequestURI();
+        String method = request.getMethod();
 
-        // 2. Allow public endpoints to pass through without token
-        for (String publicEndpoint : PUBLIC_ENDPOINTS) {
-            if (path.startsWith(publicEndpoint)) {
-                filterChain.doFilter(request, response);
-                return;
+        // 2. Allow public endpoints to pass through without mandatory token
+        if (isPublicEndpoint(method, path)) {
+            String authHeader = request.getHeader("Authorization");
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                String token = authHeader.substring(7);
+                if (jwtService.isTokenValid(token)) {
+                    HeaderMapRequestWrapper requestWrapper = new HeaderMapRequestWrapper(request);
+                    requestWrapper.addHeader("X-User-Email", jwtService.extractUsername(token));
+                    Object userId = jwtService.extractClaim(token, claims -> claims.get("userId"));
+                    if (userId != null) {
+                        requestWrapper.addHeader("X-User-Id", String.valueOf(userId));
+                    }
+                    filterChain.doFilter(requestWrapper, response);
+                    return;
+                }
             }
+            filterChain.doFilter(request, response);
+            return;
         }
 
-        // 3. Extract Authorization header
+        // 3. Protected endpoints require Authorization header
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -84,5 +89,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 6. Forward request with enriched headers
         filterChain.doFilter(requestWrapper, response);
+    }
+
+    private boolean isPublicEndpoint(String method, String path) {
+        // Auth and health probes are always public
+        if (path.startsWith("/auth/") || path.equals("/health") || path.equals("/user/health")) {
+            return true;
+        }
+
+        // Public GET endpoints under /user/ (except /user/profile which is private to account owner)
+        if ("GET".equalsIgnoreCase(method) && path.startsWith("/user/") && !path.equals("/user/profile")) {
+            return true;
+        }
+
+        return false;
     }
 }
