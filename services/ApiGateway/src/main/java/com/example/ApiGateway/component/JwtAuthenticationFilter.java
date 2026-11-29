@@ -77,6 +77,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         HeaderMapRequestWrapper requestWrapper = new HeaderMapRequestWrapper(request);
         requestWrapper.addHeader("X-User-Email", username);
 
+        Object userId = jwtService.extractClaim(token, claims -> claims.get("userId"));
+        if (userId != null) {
+            requestWrapper.addHeader("X-User-Id", String.valueOf(userId));
+        }
+
         // 6. Forward request with enriched headers
         filterChain.doFilter(requestWrapper, response);
     }
