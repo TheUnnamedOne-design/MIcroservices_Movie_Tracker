@@ -19,6 +19,10 @@ spring:
               uri: http://localhost:8083
               predicates:
                 - Path=/user/**
+            - id: movie-service
+              uri: http://localhost:8084
+              predicates:
+                - Path=/movie/**
 
 server:
   port: 8082
@@ -35,6 +39,25 @@ jwt:
 
 gateway:
   shared-secret: ${GATEWAY_SHARED_SECRET}
+
+security:
+  public-routes:
+    - method: POST
+      pattern: /auth/register
+    - method: POST
+      pattern: /auth/login
+    - method: GET
+      pattern: /auth/health
+    - method: GET
+      pattern: /health
+    - method: GET
+      pattern: /user/health
+    - method: GET
+      pattern: /user/check-username
+    - method: GET
+      pattern: /user/public/**
+    - method: GET
+      pattern: /movie/**
 
 logging:
   level:

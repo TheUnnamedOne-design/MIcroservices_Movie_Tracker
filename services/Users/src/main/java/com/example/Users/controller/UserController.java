@@ -52,7 +52,7 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{username}")
+    @GetMapping("/public/{username}")
     public ResponseEntity<UserProfileResponse> getPublicProfile(
             @PathVariable String username
     ) {

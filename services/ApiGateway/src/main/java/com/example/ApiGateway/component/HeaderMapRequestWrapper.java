@@ -18,11 +18,25 @@ public class HeaderMapRequestWrapper extends HttpServletRequestWrapper {
         customHeaders.put(name, value);
     }
 
+    /**
+     * Prevents external clients from spoofing internal identity or gateway headers.
+     */
+    private boolean isProtectedInternalHeader(String name) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.startsWith("x-user-") || lower.equals("x-gateway-token");
+    }
+
     @Override
     public String getHeader(String name) {
         String headerValue = customHeaders.get(name);
         if (headerValue != null) {
             return headerValue;
+        }
+        if (isProtectedInternalHeader(name)) {
+            return null;
         }
         return super.getHeader(name);
     }
@@ -32,7 +46,10 @@ public class HeaderMapRequestWrapper extends HttpServletRequestWrapper {
         Set<String> set = new HashSet<>(customHeaders.keySet());
         Enumeration<String> e = super.getHeaderNames();
         while (e != null && e.hasMoreElements()) {
-            set.add(e.nextElement());
+            String headerName = e.nextElement();
+            if (!isProtectedInternalHeader(headerName)) {
+                set.add(headerName);
+            }
         }
         return Collections.enumeration(set);
     }
@@ -42,6 +59,9 @@ public class HeaderMapRequestWrapper extends HttpServletRequestWrapper {
         String headerValue = customHeaders.get(name);
         if (headerValue != null) {
             return Collections.enumeration(Collections.singletonList(headerValue));
+        }
+        if (isProtectedInternalHeader(name)) {
+            return Collections.emptyEnumeration();
         }
         return super.getHeaders(name);
     }
